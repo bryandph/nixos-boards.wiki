@@ -72,7 +72,10 @@ as `boards.manifests.<name>`. The values below are illustrative:
 
 `checks.release-manifests` validates every entry. It requires:
 
-- a non-free license for R1 and R2;
+- a recognized free SPDX license for R0; nixpkgs' special
+  `unfreeRedistributableFirmware` profile allowance does not make an artifact R0;
+- recorded license semantics for R1/R2 (a vendor firmware license may be
+  permitted in nixpkgs' free profile but still needs R1 provenance/clearance);
 - evidence for every non-free artifact;
 - a pinned URL and at least one notice file for R1;
 - import instructions for R2, which may never be publicly redistributable;
@@ -113,29 +116,22 @@ nixpkgs.config.allowUnfreePredicate = inputs.nixos-boards.lib.unfreePredicate "d
 
 ## Publication
 
-The public cache is `bph.cachix.org`. CI publishes to it from the default
-branch after two gates pass:
+The public cache is `bph.cachix.org`. Conventional CI publishes the configured
+build targets after successful main-branch checks, using its normal Cachix
+authentication. `boards.registry.<board>.publish` names free-fixture build
+outputs; `publishArtifacts` explicitly lists any standalone artifact targets.
+License flags do not select the targets. There is no release-SHA approval
+variable, permission-derived admission or pre-push content scanner.
 
-1. **Evaluation.** The public push set,
-   `legacyPackages.<system>.publicPushSet.<board>`, contains:
-   - the free configuration's builds;
-   - R1 artifacts cleared for `cache`, built with nixpkgs that admits only
-     those names.
-
-   It fails to evaluate if the free configuration installs any non-R0
-   artifact that is not cleared for `cache`, or for `image` when images
-   are published. This check reads the manifest rather than the license,
-   because nixpkgs counts some non-free firmware as free.
-2. **Pre-push scan.** `nix run .#cache-scan -- <store paths>` hashes every
-   file in their closure. It refuses if any file matches a non-cacheable
-   artifact, or one of its `derivedHashes`, from any manifest.
-
-R2 artifacts never leave the machine that imported them.
+The manifests still record source, license evidence, notices and permitted
+redistribution. Free and full profiles retain their existing Nixpkgs behavior;
+these profiles and metadata are not additional publication grants. Packaging
+still checks pinned source integrity and installs its recorded notices. Cache
+operators remain responsible for their use of the recorded terms.
 
 To use the cache, import `nixosModules.nixos-boards-cache` (or
-`darwinModules.nixos-boards-cache`). It adds the substituter and its key.
+`darwinModules.nixos-boards-cache`). It adds the substituter and its public key.
 
-The scan matches exact file contents. NixOS compresses firmware by default
-(`hardware.firmwareCompression`), so compressed copies only match if their
-hashes are recorded in `derivedHashes`. The evaluation gate is the primary
-protection.
+Wiki CI mirrors `docs/wiki/` on main-branch documentation pushes after the
+ordinary generated-doc and link checks. It can also be run manually with the
+normal repository token. No separate publisher infrastructure is required.
